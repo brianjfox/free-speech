@@ -1,0 +1,22 @@
+.DS_Store
+
+# Rust
+target/
+
+# Xcode
+xcuserdata/
+DerivedData/
+*.xcuserstate
+
+# Editors
+*.swp
+.idea/
+.vscode/
+
+# Never commit secrets or keys
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.mobileprovision
