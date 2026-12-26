@@ -40,7 +40,10 @@ fn a_deposit_lives_its_whole_life_through_the_client_builders() {
     assert_eq!(w.tokens(&till), 1_000_000);
     let receipt = build::receipt_of(&ticket);
     let close = build::close_receipt(&PROGRAM, &payer, &receipt);
-    assert!(w.send(&[close.clone()]).is_err(), "not before expiry");
+    assert!(
+        w.send(std::slice::from_ref(&close)).is_err(),
+        "not before expiry"
+    );
     w.svm.warp_to_slot(ticket.expiry + 1);
     w.send(&[close]).unwrap();
     assert!(w.svm.get_account(&receipt).is_none_or(|a| a.lamports == 0));
@@ -65,7 +68,8 @@ fn a_deposit_lives_its_whole_life_through_the_client_builders() {
     // A withdrawal is asked for, canceled, asked for again, and
     // completed after its delay.
     let request = build::request_withdrawal(&PROGRAM, &owner.pubkey(), &at.deposit, 400_000, 0);
-    w.send_signed(&[request.clone()], &[&owner]).unwrap();
+    w.send_signed(std::slice::from_ref(&request), &[&owner])
+        .unwrap();
     w.send_signed(
         &[build::cancel_withdrawal(
             &PROGRAM,
@@ -87,7 +91,10 @@ fn a_deposit_lives_its_whole_life_through_the_client_builders() {
         })
     );
     let complete = build::complete_withdrawal(&PROGRAM, &owner.pubkey(), &at, &purse);
-    assert!(w.send_signed(&[complete.clone()], &[&owner]).is_err());
+    assert!(
+        w.send_signed(std::slice::from_ref(&complete), &[&owner])
+            .is_err()
+    );
     w.svm.warp_to_slot(asked_at + WITHDRAWAL_DELAY_SLOTS);
     let before = w.tokens(&purse);
     w.send_signed(&[complete], &[&owner]).unwrap();
