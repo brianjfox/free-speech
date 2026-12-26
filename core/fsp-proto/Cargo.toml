@@ -1,0 +1,24 @@
+[package]
+name = "fsp-proto"
+description = "Protocol logic of the Free Speech protocol that does no input or output (whitepaper Appendix G)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+fsp-pow = { workspace = true }
+fsp-wire = { workspace = true }
+curve25519-dalek = { version = "5.1", default-features = false, features = ["zeroize", "precomputed-tables"] }
+ed25519-dalek = { version = "3.0", default-features = false, features = ["fast", "zeroize", "hazmat"] }
+hctr2 = { version = "0.3", default-features = false, features = ["aes", "zeroize"] }
+crypto_secretbox = { version = "0.1.1", default-features = false, features = ["salsa20"] }
+zeroize = { version = "1.9", default-features = false, features = ["derive"] }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+
+[lints]
+workspace = true
