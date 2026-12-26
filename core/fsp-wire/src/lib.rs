@@ -17,6 +17,7 @@ pub mod cell;
 pub mod codec;
 pub mod command;
 pub mod contact;
+#[cfg(feature = "alloc")]
 pub mod control;
 pub mod hash;
 pub mod hostname;
