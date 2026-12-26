@@ -2,7 +2,7 @@
 
 **Brian J. Fox**
 
-December 23, 2026 · Version 0.2.1 (draft)
+December 24, 2026 · Version 0.3.1 (draft)
 
 > "Free Speech" is a working name for the protocol, the network, and its token. It appears throughout this document and can be replaced without affecting the design.
 
@@ -481,13 +481,13 @@ The last of these is the binding constraint. Verifying a ticket costs at least o
 
 The payment scheme is a pseudonymous probabilistic micropayment scheme in the style of MICROPAY1. It resists front-running and parallel spending without a trusted party by using a Solana program and a slashable penalty deposit. It works as follows.
 
-**Deposits.** A customer creates two token accounts controlled by the payment program through program-derived addresses: a **ticket fund**, from which winning tickets are paid, and a **penalty escrow**, which is burned if the customer overspends. Withdrawals from either are time-locked. The customer must announce a withdrawal and wait before completing it, so that a customer cannot empty the accounts upon seeing a winning ticket about to be redeemed.
+**Deposits.** A customer creates two token accounts controlled by the payment program through program-derived addresses: a **ticket fund**, from which winning tickets are paid, and a **penalty escrow**, which is burned if the customer overspends. Withdrawals from either are time-locked. The customer must announce a withdrawal and wait before completing it, so that a customer cannot empty the accounts upon seeing a winning ticket about to be redeemed. Each deposit has two keys. The **ticket key** signs tickets and can do nothing else. The **owner key** alone can withdraw. A customer can therefore keep the ticket key wherever tickets have to be signed, while the key that can remove the deposit stays somewhere safer.
 
 **Tickets.** Before service begins, the seller sends the customer a hash commitment to a random number. The customer signs tickets with an Ed25519 key. Each ticket names the seller, the face value, the win probability, a nonce, the seller's commitment, and a validity window. The customer sends tickets to the seller off-chain as service is delivered.
 
 **Verification.** The seller checks each ticket locally: the signature is valid, the terms are acceptable, and the customer's ticket fund and penalty escrow on Solana are adequately funded. The seller can also determine locally whether the ticket is a winner, since the seller knows its own random number.
 
-**Redemption.** The seller submits a winning ticket to the payment program in a Solana transaction. The program verifies the ticket and transfers the face value from the customer's ticket fund to the seller. If the ticket fund cannot cover the ticket, the seller receives whatever remains and the customer's penalty escrow is burned.
+**Redemption.** The seller submits a winning ticket to the payment program in a Solana transaction. The program verifies the ticket and transfers the face value from the customer's ticket fund to the seller. If the ticket fund cannot cover the ticket, the seller receives whatever remains and the customer's penalty escrow is burned. The unpaid remainder is not forgiven. It is recorded as a **claim** against the deposit, payable from any tokens that later reach the ticket fund, and nothing can be withdrawn from the deposit while a claim is outstanding.
 
 **Decay.** The redeemable value of a winning ticket begins to decline at a time stated in the ticket. Sellers therefore redeem promptly, which gives every seller an up-to-date view of how fast a customer's funds are being drawn down.
 
@@ -1060,12 +1060,12 @@ The payment program uses the following accounts, all at program-derived addresse
 
 | Account | Derived from | Contents |
 |---|---|---|
-| Deposit record | the creator's public key | Creator key, token mint, any pending withdrawal and the slot at which it unlocks |
+| Deposit record | the creator's public key | Creator key (the ticket key), owner key, token mint, any pending withdrawal and the slot at which it unlocks, and the total of outstanding claims |
 | Ticket fund | the deposit record | A token account from which winning tickets are paid |
 | Penalty escrow | the deposit record | A token account that is burned if the creator overspends |
-| Receipt | the ticket hash | A marker showing that a ticket has been redeemed, and the ticket's expiry slot |
+| Receipt | the ticket hash | A marker showing that a ticket has been redeemed, the ticket's expiry slot, the token account it pays to, and any amount still owed on it |
 
-A creator funds a deposit with ordinary token transfers. To withdraw from the ticket fund or the penalty escrow, the creator records a withdrawal request, waits a fixed number of slots, and then completes it. The delay must exceed the longest period a seller would reasonably hold a winning ticket before redeeming it.
+A deposit is opened by a transaction signed with both the creator key and the owner key, and is funded with ordinary token transfers. To withdraw from the ticket fund or the penalty escrow, the holder of the owner key records a withdrawal request, waits a fixed number of slots, and then completes it. The creator key cannot withdraw. The delay must exceed the longest period a seller would reasonably hold a winning ticket before redeeming it.
 
 ### D.3 Ticket Definitions
 
@@ -1108,7 +1108,7 @@ On receiving a ticket, Alice does the following without touching the chain:
    - $\mathit{faceValue}$ is large enough to be worth the cost of redemption.
    - $\mathit{decayStart}$ and $\mathit{expiry}$ leave her enough time to redeem.
 2. **Checks the signature.** $\mathit{creatorSig}$ is a valid signature of $\mathit{ticketHash}$ under $\mathit{creator}$.
-3. **Checks the deposit.** Using her view of Solana, the creator's ticket fund holds at least $\mathit{faceValue}$, preferably a comfortable multiple of it, the penalty escrow meets her minimum, and no withdrawal is pending that would unlock before she could redeem.
+3. **Checks the deposit.** Using her view of Solana, the creator's ticket fund holds at least $\mathit{faceValue}$, preferably a comfortable multiple of it, the penalty escrow meets her minimum, the deposit has no outstanding claims, and no withdrawal is pending that would unlock before she could redeem.
 4. **Checks for a win.** She interprets the first eight bytes of $h(\mathit{ticketHash} \parallel \mathit{rand})$ as an unsigned big-endian integer. The ticket wins if that integer is at most $\mathit{winProb}$.
 
 A valid ticket has value to Alice whether or not it wins. A winning ticket is redeemed.
@@ -1128,20 +1128,39 @@ The payment program then executes as follows.
    - The current slot is not past $\mathit{expiry}$.
    - No receipt exists for $\mathit{ticketHash}$.
    - The ticket is a winner by the rule in [D.5](#d5-ticket-verification).
-   - The creator's penalty escrow is not empty.
-3. **Record** the redemption by creating the receipt account. Alice pays its storage deposit.
+3. **Record** the redemption by creating the receipt account, which notes the token account Alice has named to be paid. Alice pays its storage deposit.
 4. **Compute the payout.** It is $\mathit{faceValue}$ if the current slot is at or before $\mathit{decayStart}$, and is halved for each fixed interval of slots that has passed since.
 5. **Settle.**
    - If the ticket fund holds at least the payout, transfer the payout to Alice.
-   - Otherwise, transfer whatever the ticket fund holds to Alice and burn the entire penalty escrow.
+   - Otherwise, transfer whatever the ticket fund holds to Alice, burn whatever the penalty escrow holds, and record the unpaid remainder as a claim: in the receipt, as the amount still owed, and in the deposit record, added to the total of outstanding claims.
 
-After $\mathit{expiry}$, Alice may close the receipt account and recover its storage deposit.
+After $\mathit{expiry}$, and once nothing is owed on it, Alice may close the receipt account and recover its storage deposit.
 
 Because the recipient is identified by the transaction signature, a ticket cannot be redeemed by anyone but the party it names, and no second ticket signature is needed. Because the recomputed hash includes the program's address, a ticket cannot be replayed against another deployment.
 
 A failed Solana transaction still pays its fee. Every check the program performs can be performed in advance by Alice, and she should simulate a redemption before submitting it.
 
-Slashing the penalty escrow makes double spending unprofitable: a sender who issues more winning tickets than the ticket fund can cover loses more than is gained. It does not by itself stop a sender from overspending on a large scale across many sellers at once. The decay of ticket value addresses that. Because sellers are pushed to redeem winning tickets promptly, the balance of a creator's ticket fund is a current picture of its obligations, and any seller can see how quickly it is being drawn down and decline further tickets from a creator whose funds are running low. An honest customer who pays several sellers from one deposit can be slashed by bad luck if several tickets win at once, and should keep the ticket fund at a multiple of the largest face value in use.
+Slashing the penalty escrow makes double spending unprofitable: a sender who issues more winning tickets than the ticket fund can cover loses more than is gained. It does not by itself stop a sender from overspending on a large scale across many sellers at once. The decay of ticket value addresses that. Because sellers are pushed to redeem winning tickets promptly, the balance of a creator's ticket fund is a current picture of its obligations, and any seller can see how quickly it is being drawn down and decline further tickets from a creator whose funds are running low. An honest customer who pays several sellers from one deposit can be slashed by bad luck if several tickets win at once, and should keep the ticket fund at a multiple of the largest face value in use. [D.7](#d7-owner-key-and-claims) describes what happens to the tickets left unpaid.
+
+### D.7 Owner Key and Claims
+
+**Two keys.** The creator key of [D.3](#d3-ticket-definitions) is the deposit's ticket key. It has to be available wherever tickets are signed, which on a phone means inside a background process that runs while the device is locked. The owner key is used only to open the deposit, to withdraw from it, and to close it, and can be kept behind whatever protection the customer's device offers. A client derives a separate owner key for each deposit, so that owner keys do not link deposits to one another ([Section 7.10](#710-anonymity)).
+
+Opening a deposit requires both signatures. The deposit record's address is derived from the creator key alone, and without the creator's signature anyone could open the deposit for someone else's creator key first and name themselves its owner.
+
+The separation has a limit that should be understood. Whoever holds the ticket key can sign tickets, and a ticket made out to an account of the thief's own, with a face value equal to the whole ticket fund and a threshold that always wins, is a valid ticket. A stolen ticket key therefore exposes the ticket fund. It does not expose the penalty escrow, which a thief can cause to be burned but cannot take, and it does not allow any withdrawal. A customer limits the exposure by keeping the ticket fund of any one deposit small.
+
+**Claims.** When a winning ticket is redeemed against a ticket fund that cannot cover it, the seller is paid what the fund holds, the escrow is burned, and the remainder becomes a claim. The amount of a claim is fixed when it is created. It does not decay further and does not expire.
+
+A ticket redeemed after a slash, when the escrow is already empty, is treated the same way: it is paid from the fund as far as the fund allows, and the rest becomes a claim. There is nothing left to burn.
+
+A claim is paid by a **settle** instruction, which moves tokens from the ticket fund to the token account recorded in the receipt, up to the amount owed, and reduces the receipt's amount and the deposit's total accordingly. Anyone may submit it. The seller will, when it sees tokens arrive in the fund. The customer can also settle its own debts without the seller's cooperation, which matters because of the next rule. Claims are paid in the order in which settlement is requested.
+
+While a deposit has any outstanding claim, no withdrawal from it can be completed and it cannot be closed. A seller checking a deposit ([D.5](#d5-ticket-verification)) declines tickets drawn on one with claims outstanding. A customer who wants the deposit back, or wants to go on using it, must first pay what it owes.
+
+**What this does and does not achieve.** An honest customer slashed by bad luck loses its escrow, as before, but the sellers it owes are paid as soon as it refills the fund, and it can then continue. A customer that overspent on purpose has no reason to refill, and its claims will go unpaid, but whatever remains in that deposit is locked for good.
+
+Paying claims out of the escrow instead of burning it would pay sellers sooner, and it is deliberately not done. Nothing distinguishes a seller's winning ticket from one the customer has issued to itself. If the escrow could be paid out against tickets, a customer that had overspent would issue itself a winning ticket for the amount of the escrow and take it back, and the penalty would cost nothing. The escrow deters overspending only because no one can receive it.
 
 ## Appendix E: Additional Payment Details
 
@@ -1318,6 +1337,8 @@ A **route** is a path from a customer through one or more sellers. On each link 
 | 5 | CLOSE | A reason code. Ends the route in both directions. |
 | 6 | CONTROL | Route 0 only, between Peddlers ([G.10](#g10-link-control-between-peddlers)) |
 
+Where the contents of an OPEN, OPENED, RATCHET, or CLOSE cell are shorter than the body, the rest of the body is zeros. A node that receives such a cell with anything else there treats it as malformed. Each of these cells therefore has exactly one encoding, and the unused space cannot be used to carry a signal.
+
 The two kinds of connection in [Section 5.9](#59-regeneration-and-handover) correspond to two uses of links. A Market link joins two Peddlers that are forced connections and carries many routes at once, those of customers and joining Peddlers navigating the Market. A service link is opened for one customer's chain and carries only that customer's routes.
 
 ### G.4 Sessions
@@ -1472,7 +1493,7 @@ A proxy carries each connection to a website as a **stream** on the customer's r
 
 On BEGIN, the proxy checks the name and port against its policy ([G.9](#g9-structures)), resolves the name, refuses any result that is not a public address, and opens a TCP connection. It answers CONNECTED, or END with a reason: refused by policy, name not found, address not public, connection failed. The customer's TLS session then runs end to end inside DATA commands. The proxy forwards bytes and holds no keys for them.
 
-Each end of a stream may send 256 DATA cells before it must wait for credit. The receiver grants more with WINDOW as it passes data onward. This keeps one stalled stream from holding up others on the same route.
+Each end of a stream may send 1,024 DATA cells before it must wait for credit. The receiver grants more with WINDOW as it passes data onward. This keeps one stalled stream from holding up others on the same route.
 
 ### G.9 Structures
 
@@ -1538,3 +1559,43 @@ Two Peddlers joined by a Market link exchange CONTROL cells on route 0. The body
 - Carrying Solana queries over a chain ([Section 11.4](#114-securing-solana-traffic)).
 - How the first Peddlers of a new Market admit one another, since the procedure of [Section 5.5](#55-signed-routing-and-eclipse-attacks) assumes a Market already exists.
 - Services other than a TLS connection to a named host. A proxy in this version carries nothing else, and in particular carries no UDP.
+- Who signs the service descriptor of a seller that has no position in the Market, and so no Medallion key. The first implementation signs it with the continuity key, which is the key a customer holding the seller's contact record already trusts.
+- The Medallion's proof-of-work in full. [Appendix C](#appendix-c-medallion-engineering-specification) does not name the hash function inside Equihash, and gives no way to try again when a seed has no solution, which happens for a sizable share of seeds. The first implementation uses BLAKE2b personalized with `FSP1/pow` and the two parameters, and adds a 32-bit nonce that is hashed after the seed and carried at the front of the solution. It also hashes the address, but not the seed, with the `medallion` tag. All three choices need review.
+- How a seller treats a route that has passed its credit limit, beyond refusing commands. The first implementation closes the route when it is next asked to forward a cell, and goes on accepting tickets.
+- Which price applies to which cell. The first implementation charges the proxy price for cells that carry stream commands and the relay price for all others.
+- Reason codes for CLOSE and status codes for LINKED beyond zero and nonzero.
+- The size of the stream window ([G.8](#g8-streams)). A stream's rate cannot exceed its window divided by the round-trip time, and a seller may have to hold a full window for a stream whose far side has stopped reading. The first implementation raised the window from 256 cells to 1,024 after measuring 2 MB a second at most over a 115 ms path. A window that the two ends agree on, or that grows with use, may serve better than any constant.
+
+### G.12 Details Fixed by the First Implementation
+
+The points below were left unstated above and had to be decided in order to write code. They are recorded here so that the specification and the implementation agree. All are provisional.
+
+**Addresses as integers.** For the arithmetic of [Section 5.3](#53-routing-structure), a 32-byte address is read as a little-endian integer, like every other integer in the protocol. The Peddler nearest a target point is the first Peddler at or after it, going around the ring in the direction of increasing address. In navigation ([G.6](#g6-building-a-chain)), the listed Peddler nearest the target is the one from which the distance to the target is least, and navigation ends when that distance is no less than the distance from the Peddler that supplied the table.
+
+**Routing tables.** A table lists its entries in order of increasing distance from its owner, and never lists its owner or lists a Peddler twice. The cycle of issue is no earlier than the owner's founding cycle and no later than the present cycle. A current Medallion is accepted if it is for the present cycle or the one before it.
+
+**Sealed payloads.** The output of `secretbox` is laid out as in NaCl: the 16-byte authenticator, then the ciphertext. A seller's counter for a direction counts every RELAY cell it handles in that direction on the route, whether or not the cell was sealed with its end key, and the count before a cell is that cell's nonce.
+
+**Ratchet tickets.** The customer's counter for a seller's ratchet key advances with each ticket sealed. The seller's advances only when a ticket opens, so that a sealed ticket which fails to open does not cause every later one to fail.
+
+**Messages.** DATA is never fragmented. A message of any other command is at most 40,960 bytes after reassembly. A node treats a fragment whose command or stream differs from the message in progress as an error.
+
+**Burning.** A rate of zero ends burning, and cells that were waiting are sent at once. A seller refuses, with ERROR, a rate above a limit of its own choosing or a profile it does not know, and sends no answer to a BURN it accepts. Filler cells are charged for like any others, and a seller originates none on a route that has passed its credit limit. A seller that falls behind its schedule sends at most one twentieth of a second's cells at once and gives up the rest of the time lost, since a burst would itself be a signal.
+
+**Command data.** The fields of each command are concatenated in the order listed in [G.6](#g6-building-a-chain) to [G.8](#g8-streams), with these particulars:
+
+| Command | Particulars |
+|---|---|
+| EXTEND | The target is a type (`u8`) followed by a 32-byte address if the type is 0, or a link handle (`u16`) if it is 1 |
+| ACCEPT | Purpose is 0 for a service link and 1 for a Market link |
+| LINKED | Status is 0 if the link formed |
+| RATCHET_PUT | The sealed ticket is 272 bytes: a ticket and its authenticator |
+| BEGIN | The host name is preceded by its length as a `u16` |
+| END | Reason: 0 finished, 1 refused by policy, 2 name not found, 3 address not public, 4 connection failed, 5 protocol error |
+| ERROR | Code: 1 malformed, 2 route not in credit, 3 not offered by this seller, 4 no such target, 5 route already extended, 6 extension failed, 7 ticket not acceptable, 8 out of resources |
+
+**Service descriptor.** The contact record's length is 0 when the seller is not directly reachable, and the whitelist's count is 0 when the seller is not a proxy or is an open one. A whitelist entry is a pattern, as a length (`u16`) and bytes, then a count of ports (`u8`, at most 16) and the ports as `u16`. A descriptor lists at most 8 payment programs. A descriptor whose fields contradict its roles is refused.
+
+**Link descriptions.** User name fragments and passwords are at most 256 bytes, and a description carries at most 16 candidates. A signed description is good for 150 slots from the slot at which it was made.
+
+**Connectivity-check credentials.** The hexadecimal digits of [G.2](#g2-links) are lowercase, and the client's fragment $u$ is hashed as its 16 ASCII characters.
