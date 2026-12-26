@@ -1,0 +1,7 @@
+# Everything the end-to-end test needs in one image. Built by run.sh from
+# a directory holding the Linux programs and site.py.
+FROM debian:bookworm-slim
+RUN apt-get update -qq \
+    && apt-get install -y -qq --no-install-recommends curl openssl iproute2 python3 ca-certificates > /dev/null \
+    && rm -rf /var/lib/apt/lists/*
+COPY peddlerd peddlerctl speech site.py /usr/local/bin/
