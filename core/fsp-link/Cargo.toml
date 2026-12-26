@@ -1,0 +1,26 @@
+[package]
+name = "fsp-link"
+description = "Links between Free Speech nodes: WebRTC data channels (whitepaper Appendix G.2)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+fsp-wire = { workspace = true }
+# WebRTC in sans-IO style. The RustCrypto provider is selected and the default
+# features (the aws-lc-rs provider, example servers) are off. aws-lc-rs is
+# still built, because certificate generation reaches it through dimpl's
+# `rcgen` feature. See docs/trials/webrtc.md.
+str0m = { version = "0.26.0", default-features = false, features = ["rust-crypto"] }
+# Operating-system randomness, for the client's user name fragment and for
+# knock values.
+getrandom = "0.3.4"
+# Socket options the standard library does not offer: the sizes of a UDP
+# socket's buffers.
+socket2 = "0.6"
+
+[lints]
+workspace = true
