@@ -1,0 +1,28 @@
+[package]
+name = "fsp-wire"
+description = "Wire encodings of the Free Speech protocol (whitepaper Appendix G)"
+version.workspace = true
+edition.workspace = true
+# Lower than the workspace's: the payment program compiles this crate with
+# the Solana toolchain, whose compiler is older.
+rust-version = "1.95"
+license-file.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+default = ["alloc", "sha2"]
+# Structures of variable length, and reassembly of fragmented messages.
+alloc = []
+# A SHA-256 implementation. The on-chain program turns this off and
+# supplies the Solana system call through the `Sha256` trait instead.
+sha2 = ["dep:sha2"]
+
+[dependencies]
+sha2 = { workspace = true, optional = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+
+[lints]
+workspace = true
