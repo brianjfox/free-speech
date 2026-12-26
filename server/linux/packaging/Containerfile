@@ -1,0 +1,17 @@
+# An image that runs the Free Speech server.
+#
+# The programs are built first, by tools/linux/build.sh, and the image is
+# made from the directory that script fills:
+#
+#   tools/linux/build.sh arm64
+#   docker build -f server/linux/packaging/Containerfile -t peddlerd target/linux/arm64
+#   docker run --network host -v peddler:/var/lib/peddlerd peddlerd \
+#       run --state /var/lib/peddlerd --listen <address:port> --proxy --allow example.com
+
+FROM debian:bookworm-slim
+RUN useradd --system --user-group --home-dir /var/lib/peddlerd peddler \
+    && install -d -o peddler -g peddler -m 0700 /var/lib/peddlerd
+COPY peddlerd peddlerctl /usr/local/bin/
+USER peddler
+VOLUME /var/lib/peddlerd
+ENTRYPOINT ["/usr/local/bin/peddlerd"]

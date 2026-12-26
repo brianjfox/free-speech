@@ -1,0 +1,61 @@
+# Free Speech bandwidth seller, as a systemd service.
+#
+# Installed by install.sh. Settings are in /etc/peddlerd/peddlerd.conf.
+# Keys are in /var/lib/peddlerd, readable by the service's user alone.
+# The control socket is /run/peddlerd/control.sock: `sudo peddlerctl status`.
+
+[Unit]
+Description=Free Speech bandwidth seller (peddlerd)
+Documentation=https://github.com/brianjfox/free-speech
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+User=peddler
+Group=peddler
+EnvironmentFile=/etc/peddlerd/peddlerd.conf
+ExecStart=/usr/local/bin/peddlerd run --state /var/lib/peddlerd --control /run/peddlerd/control.sock --listen ${LISTEN} $OPTIONS
+# Asked to quit, the daemon stops serving and removes its socket. If it
+# does not answer, systemd ends it after the usual wait.
+ExecStop=/usr/local/bin/peddlerctl --control /run/peddlerd/control.sock quit
+Restart=on-failure
+RestartSec=5
+StateDirectory=peddlerd
+StateDirectoryMode=0700
+RuntimeDirectory=peddlerd
+RuntimeDirectoryMode=0700
+UMask=0077
+# One open file per proxied connection, and more.
+LimitNOFILE=65536
+
+# The daemon needs the network, its two directories, and nothing else.
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateUsers=yes
+ProtectClock=yes
+ProtectControlGroups=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+
+[Install]
+WantedBy=multi-user.target
