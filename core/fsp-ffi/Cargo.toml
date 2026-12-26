@@ -1,0 +1,30 @@
+[package]
+name = "fsp-ffi"
+description = "The interface through which the Apple network extensions call the Free Speech client"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["staticlib", "lib"]
+
+[dependencies]
+fsp-chain = { workspace = true }
+fsp-control = { workspace = true }
+fsp-tunnel = { workspace = true }
+getrandom = { workspace = true }
+speech = { workspace = true }
+
+# The workspace forbids unsafe code. This crate is the one place that
+# must have it: a function called from C takes raw pointers. It is denied
+# here, not forbidden, and allowed only on the functions in `c.rs`, each
+# of which states what it requires of its caller.
+[lints.rust]
+unsafe_code = "deny"
+missing_docs = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }

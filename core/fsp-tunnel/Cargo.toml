@@ -1,0 +1,18 @@
+[package]
+name = "fsp-tunnel"
+description = "The tunnel core of a Free Speech client: a user-space TCP/IP stack, a synthetic DNS responder, a flow table, and the TLS check"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+fsp-wire = { workspace = true }
+# No `log` or `defmt` feature: smoltcp's log lines contain addresses, and
+# nothing about destinations may reach a log (PRD PRV-3).
+smoltcp = { workspace = true, features = ["alloc", "medium-ip", "proto-ipv4", "proto-ipv6", "socket-tcp"] }
+
+[lints]
+workspace = true
