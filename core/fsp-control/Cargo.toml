@@ -1,0 +1,15 @@
+[package]
+name = "fsp-control"
+description = "The local control channel between a Free Speech daemon and its control programs"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde_json = { workspace = true }
+
+[lints]
+workspace = true
