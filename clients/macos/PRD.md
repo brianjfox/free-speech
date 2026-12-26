@@ -4,7 +4,7 @@
 |---|---|
 | Status | Draft 0.1 |
 | Date | December 24, 2026 |
-| Design reference | `whitepaper/whitepaper.md`, version 0.2.1 |
+| Design reference | `whitepaper/whitepaper.md`, version 0.3.1 |
 | Companion documents | `clients/iphone/PRD.md`, `server/linux/PRD.md`, `clients/macos/BUILD_PLAN.md` |
 
 > "Free Speech" is the working name used in the whitepaper. It appears here as a placeholder for the product name, the network name, and the token (SPEECH). The command name `speech` is also a placeholder.
@@ -163,7 +163,7 @@ Identical to the iPhone PRD §6.3. In brief:
 
 ### 6.5 Payments and wallet
 
-- **PAY-1 to PAY-12.** As in the iPhone PRD §6.5: hierarchical keys from one root seed, deposit creation and sizing, ticket issuance with direct and ratchet delivery (App. G.7), limits on terms, expected-value accounting, low-balance handling that never lets the app overspend a deposit, withdrawals with their delay, several deposits, several payment program versions, refusal of upgradeable programs, and transfers in and out.
+- **PAY-1 to PAY-13.** As in the iPhone PRD §6.5: hierarchical keys from one root seed with a separate owner key per deposit, handling of claims after a slash, deposit creation and sizing, ticket issuance with direct and ratchet delivery (App. G.7), limits on terms, expected-value accounting, low-balance handling that never lets the app overspend a deposit, withdrawals with their delay, several deposits, several payment program versions, refusal of upgradeable programs, and transfers in and out.
 - **MAC-4 (M1).** One wallet per macOS user account. A wallet is never shared between accounts on the same Mac.
 
 ### 6.6 Solana access
@@ -199,7 +199,7 @@ Identical to the iPhone PRD §6.3. In brief:
 
 - **SEC-1.** The root seed is stored in the user's keychain and released only after authentication by Touch ID or the account password.
 - **SEC-2.** The network extension runs outside the user's session and cannot read the user's keychain. The app hands it only the creator keys of deposits in use and the session keys, over the extension's private channel. How the extension keeps those keys across its own restarts and across a reboot is settled by a trial in the build plan.
-- **SEC-3.** Transactions that move funds out of the wallet or begin a withdrawal are signed in the app after authentication, never in the extension and never by the command-line tool.
+- **SEC-3.** The extension never holds an owner key (App. D.7). Transactions that open a deposit, move funds out of the wallet, or begin or complete a withdrawal are signed in the app after authentication, never in the extension and never by the command-line tool.
 - **SEC-4.** All protocol and packet parsing in the extension is written in a memory-safe language.
 - **SEC-5.** The app is sandboxed, uses the hardened runtime, and is notarized. The extension requests only the network extension entitlement it needs.
 - **SEC-6.** An independent security review of the tunnel, the extension's key handling, and the local command channel is completed before M3. The protocol core is reviewed once for all three products.

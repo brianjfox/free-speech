@@ -4,7 +4,7 @@
 |---|---|
 | Status | Draft 0.2 |
 | Date | December 24, 2026 |
-| Design reference | `whitepaper/whitepaper.md`, version 0.2.1 |
+| Design reference | `whitepaper/whitepaper.md`, version 0.3.1 |
 | Companion documents | `clients/iphone/BUILD_PLAN.md`, `clients/macos/PRD.md`, `server/linux/PRD.md`, `server/macos/PRD.md`, `ARCHITECTURE.md` |
 
 > "Free Speech" is the working name used in the whitepaper. It appears here as a placeholder for the product name, the network name, and the token (SPEECH), and can be replaced without affecting the requirements.
@@ -161,18 +161,19 @@ The proxy is a stranger on the path of every connection (App. B.2). The client s
 
 ### 6.5 Payments and wallet
 
-- **PAY-1 (M1).** Generate a root seed on the device and derive all keys from it hierarchically: funding keys, one creator key per deposit, and per-session network keys. Payment keys are never reused as network identity keys (§7.10).
-- **PAY-2 (M1).** Create and fund a deposit: deposit record, ticket fund, and penalty escrow (App. D.2). Show the storage deposits these accounts require in SOL and that they are refundable.
+- **PAY-1 (M1).** Generate a root seed on the device and derive all keys from it hierarchically: funding keys, a creator key and a separate owner key for each deposit, and per-session network keys. The creator key signs tickets. The owner key alone can withdraw (App. D.7). Payment keys are never reused as network identity keys (§7.10).
+- **PAY-2 (M1).** Create and fund a deposit: deposit record, ticket fund, and penalty escrow (App. D.2). The opening transaction is signed in the app with both the creator key and the owner key. Show the storage deposits these accounts require in SOL and that they are refundable.
 - **PAY-3 (M1).** Recommend deposit sizes. The ticket fund should hold a multiple of the largest face value in use, since an honest customer paying several sellers from one deposit can be slashed by several tickets winning at once (App. D.6). The penalty escrow should meet the minimum most sellers require. Warn before the user confirms a split that sellers are likely to refuse.
 - **PAY-4 (M1).** Issue tickets as specified in App. D.3 and D.4: obtain a fresh commitment from the seller for each ticket, choose face value, win probability, decay start, and expiry from the seller's published terms, sign the ticket hash with the deposit's creator key, and deliver the ticket. Pay in advance and pay the last seller in a chain with tickets sent directly. Pay each other seller through its successor with Ratchet Ticket, so that a seller is paid only while its forwarding works (§8.1, App. G.7).
 - **PAY-5 (M1).** Refuse terms outside limits the app sets: face value above a fraction of the ticket fund, expected value per ticket above the configured prepayment bound, validity windows that are implausibly long.
 - **PAY-6 (M1).** Track the expected value of all tickets issued and the on-chain balance of the ticket fund. Show spending as expected value, and reconcile against the chain when redemptions appear.
 - **PAY-7 (M1).** Low-balance handling: warn at a configurable threshold, and stop issuing tickets before the ticket fund falls below the largest face value in use. A deposit must never be drawn into the overspending condition by the app's own behavior.
-- **PAY-8 (M1).** Withdrawal: record a request, show the unlock time, complete the withdrawal after the delay (App. D.2). Explain that sellers will decline tickets from a deposit with a pending withdrawal.
+- **PAY-8 (M1).** Withdrawal, signed with the deposit's owner key: record a request, show the unlock time, complete the withdrawal after the delay (App. D.2). Explain that sellers will decline tickets from a deposit with a pending withdrawal.
 - **PAY-9 (M2).** Multiple deposits: support several deposit accounts in use at once and assign them so that one deposit pays few sellers and is retired after limited use (§7.10). The default number and lifetime are to be set against the cost in locked funds.
 - **PAY-10 (M3).** Support more than one version of the payment program at once, since versions are deployed as new programs (§7.5).
 - **PAY-11 (M1).** Refuse to use a payment program whose upgrade authority has not been revoked. The accepted program addresses ship with the app.
 - **PAY-12 (M1).** Send and receive SPEECH and SOL to and from external addresses.
+- **PAY-13 (M1).** Claims: if a deposit has been slashed, show what it owes and to how many sellers, explain that nothing can be withdrawn from it until those claims are paid, and offer to pay them by refilling the ticket fund and settling each claim (App. D.7). Stop issuing tickets on a deposit with claims outstanding.
 
 ### 6.6 Solana access
 
@@ -201,8 +202,8 @@ The proxy is a stranger on the path of every connection (App. B.2). The client s
 ### 7.2 Security
 
 - **SEC-1.** The root seed is stored in the Keychain, bound to the device, and released only after device authentication. It is never available to the tunnel extension.
-- **SEC-2.** The tunnel extension holds only the creator keys of deposits currently in use and the session network keys. Because the extension must sign tickets while the phone is locked, these are stored with after-first-unlock accessibility in a keychain group shared between app and extension. (The Secure Enclave does not support Ed25519, so these keys cannot be generated inside it.)
-- **SEC-3.** On-chain transactions that move funds out of the wallet or begin a withdrawal are signed in the app, with device authentication, never in the extension.
+- **SEC-2.** The tunnel extension holds only the creator keys of deposits currently in use and the session network keys. It never holds an owner key, so nothing in the extension can withdraw. A creator key can still spend its deposit's ticket fund by signing tickets, which is its purpose, so the app keeps the ticket fund of each deposit small (App. D.7). Because the extension must sign tickets while the phone is locked, these are stored with after-first-unlock accessibility in a keychain group shared between app and extension. (The Secure Enclave does not support Ed25519, so these keys cannot be generated inside it.)
+- **SEC-3.** On-chain transactions that open a deposit, move funds out of the wallet, or begin or complete a withdrawal are signed in the app with the owner key or a funding key, after device authentication, never in the extension.
 - **SEC-4.** All protocol parsing in the extension is written in a memory-safe language.
 - **SEC-5.** An independent security review is completed before M3. The protocol core and the tunnel core are reviewed once for all products. A further review covers what is specific to this app: the extension's key handling and the app itself.
 

@@ -4,7 +4,7 @@
 |---|---|
 | Status | Draft 0.1 |
 | Date | December 24, 2026 |
-| Built from | `clients/macos/PRD.md` (draft 0.1), `whitepaper/whitepaper.md` version 0.2.1 |
+| Built from | `clients/macos/PRD.md` (draft 0.1), `whitepaper/whitepaper.md` version 0.3.1 |
 | Related plan | `server/linux/BUILD_PLAN.md` (referred to below as the server plan) |
 
 Requirement IDs are the macOS PRD's. Work packages in the server plan are cited as S-1.2, S-2.6, and so on. Work packages in this plan are numbered C-n.n. Names such as `fsp-tunnel` and `speech` are placeholders.
@@ -88,7 +88,7 @@ Can start at once. None of these needs the protocol core.
 | C-1.3 | Extension: packet tunnel provider hosting both cores; streams opened on the protocol core for each accepted flow; flow control joined to stream windows (App. G.8) | TUN-1, TUN-2 | C-1.1, C-1.2, S-1.12 | M |
 | C-1.4 | Kill switch, local network setting, captive portal handling, as designed in C-0.3 | TUN-6, TUN-9, MAC-1 | C-0.3, C-1.3 | M |
 | C-1.5 | Resilience: sleep and wake, network and interface change, extension restart; link re-established and chain resumed or rebuilt | TUN-7 | C-1.3 | M |
-| C-1.6 | Wallet, core side: root seed, hierarchical derivation, deposit creation and funding, withdrawal request and completion, transfers, expected-value accounting, low-balance stop. **Shared.** | PAY-1 to PAY-8, PAY-11, PAY-12 | S-1.5, S-1.12 | L |
+| C-1.6 | Wallet, core side: root seed, hierarchical derivation with a creator key and an owner key per deposit, claims after a slash and their settlement, deposit creation and funding, withdrawal request and completion, transfers, expected-value accounting, low-balance stop. **Shared.** | PAY-1 to PAY-8, PAY-11 to PAY-13 | S-1.5, S-1.12 | L |
 | C-1.7 | Wallet, Mac side: keychain storage with authentication, one wallet per user account, key handoff to the extension as designed in C-0.4, fund-moving signatures only in the app | SEC-1 to SEC-3, MAC-4 | C-0.4, C-1.6 | M |
 | C-1.8 | App: first run, extension install and approval guidance, funding and deposit screens, wallet section, settings, configured server list | PRD §5.1, §5.3, §5.7; MKT-7; MAC-11 | C-1.7 | L |
 | C-1.9 | Menu bar item with state, connect control, balance, and session figures | MAC-7 | C-1.8 | S |
@@ -167,7 +167,7 @@ Can start at once. None of these needs the protocol core.
 | Market | MKT-1 to 6 → C-2.1 · MKT-7 → C-1.8 |
 | Chains | CHN-1, 2, 6 → C-2.2 · CHN-3 → C-2.3 · CHN-4, 4a, 4b → C-2.4 · CHN-5 → C-2.6, C-3.4 · CHN-7, 7a, 8 → C-2.5 · CHN-9 → C-1.11 |
 | TLS checks | TLS-1 to 3 → C-2.7 |
-| Payments | PAY-1 to 8, 12 → C-1.6 · PAY-4 (ratchet) → C-2.3 · PAY-9 → C-2.8 · PAY-10 → C-3.3 · PAY-11 → C-1.6, C-3.3 |
+| Payments | PAY-1 to 8, 12, 13 → C-1.6 · PAY-4 (ratchet) → C-2.3 · PAY-9 → C-2.8 · PAY-10 → C-3.3 · PAY-11 → C-1.6, C-3.3 |
 | Solana | SOL-1 → S-1.5 by way of C-1.6 · SOL-2 → C-2.9 · SOL-3, 4 → C-3.1 |
 | Bootstrapping | BOOT-1, 2, 4 → C-2.10, C-2.4 · BOOT-3 → C-3.2 |
 | Mac-specific | MAC-1 → C-1.4 · MAC-2, 3 → C-2.14 · MAC-4 → C-1.7 · MAC-5 → C-3.2 · MAC-6 → C-1.10 · MAC-7 → C-1.9 · MAC-8 → C-2.12 · MAC-9 → C-2.13 · MAC-10 → C-3.5 · MAC-11 → C-1.8, C-3.10 · MAC-12 → C-0.6, C-3.6 |

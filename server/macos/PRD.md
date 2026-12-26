@@ -4,7 +4,7 @@
 |---|---|
 | Status | Draft 0.1 |
 | Date | December 24, 2026 |
-| Design reference | `whitepaper/whitepaper.md`, version 0.2.1 |
+| Design reference | `whitepaper/whitepaper.md`, version 0.3.1 |
 | Companion documents | `server/linux/PRD.md`, `server/macos/BUILD_PLAN.md`, `ARCHITECTURE.md` |
 
 > "Free Speech" is the working name used in the whitepaper. It appears here as a placeholder, as do the program names `peddlerd` and `peddlerctl`.
@@ -93,7 +93,7 @@ Identical to the Linux PRD §6.1 to §6.8, delivered by the same shared code. In
 - **NET-1 to NET-5.** WebRTC links and fixed-size cells, carried descriptions, operation behind an address translator, the direct-connection port and contact record, connection and bandwidth limits.
 - **REL-1 to REL-5.** Relaying, control segments, accurate burn rate, balance of trade, isolation between connections.
 - **PRX-1 to PRX-7.** Proxying to named hosts, whitelist, refusal of non-public addresses, port policy, resolver, outbound address, off by default.
-- **PAY-1 to PAY-13.** Commitments, ticket verification, deposit view, redemption with simulation, receipts, terms, batching, sweeps, program versions, priority fees.
+- **PAY-1 to PAY-14.** Commitments, ticket verification, deposit view, redemption with simulation, receipts, terms, batching, sweeps, program versions, priority fees, claims.
 - **SOL-1 to SOL-6.** Solana access from several sources, skipped-slot rule, direct submission, riding out outages.
 - **PRC-1 to PRC-4.** Pricing.
 

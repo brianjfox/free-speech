@@ -4,7 +4,7 @@
 |---|---|
 | Status | Draft 0.1 |
 | Date | December 24, 2026 |
-| Built from | `clients/iphone/PRD.md` (draft 0.2), `ARCHITECTURE.md`, `whitepaper/whitepaper.md` version 0.2.1 |
+| Built from | `clients/iphone/PRD.md` (draft 0.2), `ARCHITECTURE.md`, `whitepaper/whitepaper.md` version 0.3.1 |
 | Related plans | `clients/macos/BUILD_PLAN.md` (work packages cited as C-n.n), `server/linux/BUILD_PLAN.md` (cited as S-n.n) |
 
 Requirement IDs are those of the iPhone PRD. Work packages in this plan are numbered I-n.n.
@@ -71,8 +71,8 @@ Can start at once. I-0.2 needs only early library choices from the other plans, 
 | I-1.1 | Extension hosting both cores with iPhone memory bounds; buffers allocated once; streams opened for accepted flows | TUN-1 to TUN-5, PERF-1, SEC-4 | I-0.2, C-1.1, C-1.2 | M |
 | I-1.2 | Kill switch and local network setting, as designed in I-0.3 | TUN-6, TUN-9 | I-0.3, I-1.1 | S |
 | I-1.3 | Resilience: Wi-Fi to cellular and back, loss of signal, sleep and wake, extension killed and restarted by the system | TUN-7 | I-0.6, I-1.1 | M |
-| I-1.4 | Keys: root seed in the keychain behind device authentication; creator keys to the extension as designed in I-0.4; fund-moving signatures only in the app | SEC-1 to SEC-3 | I-0.4, C-1.6 | M |
-| I-1.5 | App, first part: first run, wallet creation and recovery phrase, funding screen with QR code, deposit setup with the withdrawal delay explained, main screen, wallet screen, settings, configured server list | PRD §5.1, §5.2, §5.4, §5.5; MKT-7; PAY-2, PAY-3, PAY-8, PAY-12 (screens) | I-1.4 | L |
+| I-1.4 | Keys: root seed in the keychain behind device authentication; creator keys to the extension as designed in I-0.4, owner keys never; fund-moving signatures only in the app | SEC-1 to SEC-3 | I-0.4, C-1.6 | M |
+| I-1.5 | App, first part: first run, wallet creation and recovery phrase, funding screen with QR code, deposit setup with the withdrawal delay explained, main screen, wallet screen, settings, configured server list | PRD §5.1, §5.2, §5.4, §5.5; MKT-7; PAY-2, PAY-3, PAY-8, PAY-12, PAY-13 (screens) | I-1.4 | L |
 | I-1.6 | Dropped-flow counts by category in the advanced view | TUN-5 | I-1.1 | S |
 | I-1.7 | Device harness for peak memory, run on every change to the cores | PERF-1 | I-1.1 | M |
 | I-1.8 | Leak tests over Wi-Fi and cellular; privacy check of device logs and the app's containers; M1 acceptance | PRV-1 to PRV-5 | all above | M |
@@ -135,7 +135,7 @@ Can start at once. I-0.2 needs only early library choices from the other plans, 
 | Market | MKT-1 to 6 → C-2.1, I-2.1 · MKT-7 → I-1.5 |
 | Chains | CHN-1, 2, 6 → C-2.2, I-2.1 · CHN-3 → C-2.3, I-2.1 · CHN-4, 4a, 4b → C-2.4, I-2.1 · CHN-5 → C-2.6, I-2.3, I-3.3 · CHN-7, 7a, 8 → C-2.5, I-2.2 · CHN-9 → C-1.11 |
 | TLS checks | TLS-1, 2 → C-2.7 · TLS-3 → C-2.7, I-2.4 |
-| Payments | PAY-1 to 8, 11, 12 → C-1.6, with screens in I-1.5 · PAY-4 (ratchet) → C-2.3 · PAY-9 → C-2.8, I-2.7 · PAY-10 → C-3.3, I-3.3 |
+| Payments | PAY-1 to 8, 11 to 13 → C-1.6, with screens in I-1.5 · PAY-4 (ratchet) → C-2.3 · PAY-9 → C-2.8, I-2.7 · PAY-10 → C-3.3, I-3.3 |
 | Solana | SOL-1 → S-1.5 by way of C-1.6 · SOL-2 → C-2.9 · SOL-3, 4 → C-3.1, I-3.1 |
 | Bootstrapping | BOOT-1, 2, 4 → C-2.10, I-2.6 · BOOT-3 → C-3.2, I-3.2 |
 | Privacy | PRV-1 to 5 → I-1.8, rechecked at each stage exit · PRV-4 → I-2.9 |

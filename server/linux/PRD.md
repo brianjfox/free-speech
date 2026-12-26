@@ -4,7 +4,7 @@
 |---|---|
 | Status | Draft 0.1 |
 | Date | December 23, 2026 |
-| Design reference | `whitepaper/whitepaper.md`, version 0.2.1 |
+| Design reference | `whitepaper/whitepaper.md`, version 0.3.1 |
 | Companion document | `clients/iphone/PRD.md` |
 
 > "Free Speech" is the working name used in the whitepaper. It appears here as a placeholder for the product name, the network name, and the token (SPEECH). The program names `peddlerd` and `peddlerctl` are also placeholders.
@@ -145,7 +145,7 @@ Requirement IDs are stable handles for planning and testing. Each is tagged with
 
 - **PAY-1 (M1).** Issue a fresh random commitment for every ticket and never reuse one after the ticket built on it has won (App. D.4). Random values are stored durably until the ticket is redeemed or expires, so that a restart does not forfeit a winner.
 - **PAY-2 (M1).** Verify each ticket as in App. D.5, without touching the chain on the packet path: the commitment is one this server issued; recipient and program are this server's; the expected value covers the service; the face value justifies the redemption cost; decay start and expiry leave time to redeem; the creator's signature is valid.
-- **PAY-3 (M1).** Check the creator's deposit from a locally maintained view of the chain: the ticket fund covers the face value with a configured margin, the penalty escrow meets the server's minimum, and no pending withdrawal would unlock before redemption (App. D.5). Keep the view current by subscription, and refuse further tickets from a creator whose fund is being drawn down faster than it can cover (App. D.6).
+- **PAY-3 (M1).** Check the creator's deposit from a locally maintained view of the chain: the ticket fund covers the face value with a configured margin, the penalty escrow meets the server's minimum, the deposit has no outstanding claims, and no pending withdrawal would unlock before redemption (App. D.5). Keep the view current by subscription, and refuse further tickets from a creator whose fund is being drawn down faster than it can cover (App. D.6).
 - **PAY-4 (M1).** Determine locally whether each ticket wins, by the rule of App. D.5.
 - **PAY-5 (M1).** Redeem winning tickets with the two-instruction transaction of App. D.6: the Ed25519 verification followed by the payment program instruction, signed with the recipient key.
 - **PAY-6 (M1).** Simulate every redemption before submitting it, since a failed transaction still pays its fee (App. D.6).
@@ -156,6 +156,7 @@ Requirement IDs are stable handles for planning and testing. Each is tagged with
 - **PAY-11 (M2).** Sweep earnings above a threshold to a payout address whose key is not on the server.
 - **PAY-12 (M3).** Accept tickets for more than one payment program version at once (§7.5). Refuse any program whose upgrade authority has not been revoked.
 - **PAY-13 (M2).** Set priority fees within an operator-set ceiling, raising them as a ticket's decay start approaches.
+- **PAY-14 (M1).** Claims: when a redemption is paid only in part, keep the claim it leaves, watch the customer's ticket fund, and submit a settlement when tokens arrive (App. D.7). Redeem winning tickets even when the customer's escrow is already empty. Do not close a receipt while anything is owed on it. Report claims outstanding in `peddlerctl earnings`, separately from income received.
 
 ### 6.7 Solana access
 

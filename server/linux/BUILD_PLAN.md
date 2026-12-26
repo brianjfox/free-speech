@@ -4,7 +4,7 @@
 |---|---|
 | Status | Draft 0.1 |
 | Date | December 24, 2026 |
-| Built from | `server/linux/PRD.md` (draft 0.1), `whitepaper/whitepaper.md` version 0.2.1 |
+| Built from | `server/linux/PRD.md` (draft 0.1), `whitepaper/whitepaper.md` version 0.3.1 |
 
 This plan turns the server PRD into an ordered set of work packages. Requirement IDs (MED-1, PAY-5, and so on) are the PRD's. Section references (§5.9, App. G.4) are the whitepaper's. "Free Speech", `peddlerd`, `peddlerctl`, and the `fsp` crate prefix are placeholders.
 
@@ -21,7 +21,7 @@ The PRD lists these as dependencies. Each blocks server work at a known point, s
 
 | # | Prerequisite | Blocks | Handling in this plan |
 |---|---|---|---|
-| P1 | Payment program on Solana (App. D), and a test token mint | Everything in M1 payments past local ticket verification | Not server work, but nothing can be redeemed without it. Start it at the same time as Stage 0. The server needs from it: program address, instruction layouts, account derivations, the decay interval, and the withdrawal delay. Until it exists, server payment code is tested against a local validator running whatever draft of the program is available. |
+| P1 | Payment program on Solana (App. D), and a test token mint | Everything in M1 payments past local ticket verification | Built under its own plan, `programs/payment/BUILD_PLAN.md` (work packages P-n.n). This plan needs its interface (P-0.5) before WP 1.6, a program on a local validator (P-1.4) during Stage 1, and a devnet deployment with a test mint (P-1.7, P-1.8) before the M1 acceptance run. |
 | P2 | A customer to test against | Every end-to-end test | The iPhone app will not be ready in time. Build a headless test client (WP 1.12) on the shared core. It is also the first consumer of the customer half of the core, which the iPhone app later reuses. |
 | P3 | Network parameters: cycle length, regeneration interval, handover window, Equihash $(n, k)$ | M2 Medallion work | Define a **test parameter set** in Stage 0 with a small Equihash instance that solves in well under a second, so Market tests run quickly. Production parameters are set from M2 measurements (MED-8). |
 | P4 | Equihash solution encoding (App. G.11) | WP 2.1 | Fix it in WP 2.1 and write it back into the whitepaper. |
@@ -88,7 +88,7 @@ Sessions in M1 are keyed to the server's continuity key, since that is the key a
 | 1.4 | `fsp-seller`, cell engine: route table, OPEN and OPENED, single-hop RELAY processing, bounded per-route queues, back-pressure, CLOSE | REL-1, REL-5 | 1.1, 1.2, 1.3 | M |
 | 1.5 | `fsp-chain`: read slot, block hashes, and accounts from configured endpoints, including an operator's own node; account subscriptions; build, simulate, and submit transactions | SOL-1, SOL-6 | 0.5 | M |
 | 1.6 | `fsp-proto`, `ticket` module, and the seller's ticket path in `fsp-seller`: commitments issued and stored durably; verification of terms and signature; win test; deposit view kept current by subscription, with pending-withdrawal and drawdown checks | PAY-1 to PAY-4, REL-A (part) | 1.1, 1.5, P1 | L |
-| 1.7 | Redemption: durable queue ordered by time to decay; two-instruction transaction; simulate before submit; retry across restarts; receipt closing and deposit recovery | PAY-5, PAY-6, PAY-7, PAY-9, REL-A | 1.5, 1.6, P1 | L |
+| 1.7 | Redemption: durable queue ordered by time to decay; two-instruction transaction; simulate before submit; retry across restarts; receipt closing and deposit recovery; claims left by partly paid redemptions tracked and settled when the customer's fund is refilled | PAY-5, PAY-6, PAY-7, PAY-9, PAY-14, REL-A | 1.5, 1.6, P1 | L |
 | 1.8 | Accounting: per-route cell counts against tickets received, credit limit, disconnect when exceeded; unpaid allowance limited to SERVICES and COMMIT | REL-4, PAY-10, SEC-4 (part) | 1.4, 1.6 | M |
 | 1.9 | Proxy egress and streams: BEGIN handling, host-name form, port policy, configured resolver, refusal of non-public addresses re-checked per connection, TCP forwarding, per-stream windows; proxy role off by default with a second switch for open proxying | PRX-1, PRX-3, PRX-4, PRX-5, PRX-7 | 1.4 | M |
 | 1.10 | Administration, written as a portable daemon with a platform interface (service integration, file locations, logging, key storage, system notifications) whose first implementation is Linux, so that the macOS server is a second implementation and not a rewrite: configuration file with validation; control socket; `peddlerctl init`, `check` (M1 checks), `status`, `earnings`, `drain`, `reload`, `keys`, `version`; metrics endpoint; clean shutdown; bandwidth ceiling and monthly cap | ADM-1 to ADM-4, NET-5 | 1.4, 1.7 | M |
@@ -173,7 +173,7 @@ Every PRD requirement, with the work package that delivers it.
 | Transport | NET-1 → 1.1 to 1.4 · NET-1a, NET-2 → 2.7 · NET-3 → 1.3, 2.7 · NET-4 → 2.16 · NET-5 → 1.10 |
 | Relay | REL-1 → 1.4, 2.6 · REL-2 → 2.7, 2.12 · REL-3 → 2.12, 3.3 · REL-4 → 1.8 · REL-5 → 1.4 |
 | Proxy | PRX-1, 3, 4, 5, 7 → 1.9 · PRX-2, 6 → 2.13 |
-| Payments | PAY-1 to 4 → 1.6 · PAY-5, 6, 7, 9 → 1.7 · PAY-10 → 1.8 · PAY-8, 11, 13 → 2.14 · PAY-12 → 3.1 |
+| Payments | PAY-1 to 4 → 1.6 · PAY-5, 6, 7, 9, 14 → 1.7 · PAY-10 → 1.8 · PAY-8, 11, 13 → 2.14 · PAY-12 → 3.1 |
 | Solana | SOL-1, 6 → 1.5 · SOL-2, 3 → 2.2 · SOL-5 → 2.14 · SOL-4 → 3.2 |
 | Pricing | PRC-1, 2, 4 → 2.13 · PRC-3 → 3.4 |
 | Administration | ADM-1 to 4 → 1.10 · ADM-5 → 3.7 |
@@ -197,7 +197,7 @@ With one engineer the tracks are interleaved in the order of Sections 5 to 7. Wi
 
 | Decision | Needed before | Options and a recommendation |
 |---|---|---|
-| Who builds the payment program, and when | Stage 1 payments (WP 1.6) | It needs its own plan. Recommended: start now, in the same workspace, so that server and program agree on layouts from one set of definitions. |
+| Who builds the payment program | Stage 1 payments (WP 1.6) | Its plan now exists (`programs/payment/BUILD_PLAN.md`) and should start alongside Stage 0. What remains to decide is who does the work. |
 | How a new Market starts (P5) | WP 2.8 | (a) A small set of founding Peddlers named in the parameter file sign one another's first tables. (b) A single first Peddler with an empty table, with the proofs of §5.5 relaxed until the Market reaches a stated size. Recommended: (a) for the test Market, with the choice for mainnet made from experience. Either belongs in the whitepaper once chosen. |
 | WebRTC library | End of Stage 0 | Decided by WP 0.2. |
 | Continuity key in M1 | WP 1.11 | Recommended: yes, as this plan assumes, so that M1 contact records have the same form as later ones. |

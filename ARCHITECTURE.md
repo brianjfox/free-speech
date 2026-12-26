@@ -8,7 +8,7 @@
 
 This document fixes the implementation languages and the layout of the source tree for all Free Speech products: the Linux and macOS servers, the macOS and iPhone clients, the on-chain payment program, and the tools. The build plans refer to it instead of each carrying its own layout. `fsp`, `peddlerd`, `peddlerctl`, and `speech` are placeholder names.
 
-Nothing here has been built. Today the repository holds documents only: this file, `README.md`, the license files, the whitepaper, and a requirements document and build plan for each product. Every source directory shown in Section 3 is planned and does not exist yet. Library names are candidates that Stage 0 of the build plans confirms.
+Building has begun. The Status section of `README.md` says what exists and works. A source directory shown in Section 3 exists only where work on it has started, and the rest are planned. Library names are candidates until Stage 0 of the build plans confirms them.
 
 ## 1. Decision
 
@@ -66,6 +66,7 @@ free-speech/
 │   ├── fsp-pow/
 │   ├── fsp-link/
 │   ├── fsp-chain/
+│   ├── fsp-control/         the local control channel between a daemon and its control programs
 │   ├── fsp-seller/
 │   ├── fsp-customer/
 │   ├── fsp-tunnel/
@@ -73,10 +74,11 @@ free-speech/
 │
 ├── programs/
 │   └── payment/             Solana payment program; its own workspace and lock file
+│       └── BUILD_PLAN.md
 │
 ├── server/
 │   ├── peddlerd/            daemon, portable: sockets, tokio, storage, control socket
-│   │   └── src/platform/    linux.rs, macos.rs: service integration, paths, logging, keys
+│   │   └── src/platform.rs  what differs by operating system: paths, backups, staying awake
 │   ├── peddlerctl/          control program, portable
 │   ├── linux/
 │   │   ├── PRD.md, BUILD_PLAN.md
@@ -84,10 +86,12 @@ free-speech/
 │   └── macos/
 │       ├── PRD.md, BUILD_PLAN.md
 │       ├── App/             menu bar application (Swift), a client of the control socket
-│       └── packaging/       launchd service definition, installer package, Homebrew formula
+│       └── packaging/       launchd agent script; later an installer package, Homebrew formula
 │
 ├── clients/
-│   ├── apple/               Swift package shared by both Apple apps
+│   ├── apple/               Swift packages shared by the Apple apps
+│   │   └── FreeSpeechControl/   the control channel, from Swift
+│   ├── speech/              the first client: daemon and control program in one (Section 8)
 │   ├── macos/
 │   │   ├── PRD.md, BUILD_PLAN.md
 │   │   ├── App/             SwiftUI app and menu bar item
@@ -101,7 +105,11 @@ free-speech/
 │
 ├── tools/
 │   ├── fsp-testclient/      headless customer for end-to-end tests
-│   └── fsp-sim/             many nodes in one process, with virtual time
+│   ├── fsp-sim/             many nodes in one process, over in-memory links
+│   └── mac/                 script that builds the two Mac applications
+│
+├── docs/
+│   └── trials/              written results of the Stage 0 trials
 │
 ├── params/                  network parameter files: test, devnet, mainnet
 ├── testdata/
@@ -166,5 +174,31 @@ Everything else is in `core/`.
 - **WebRTC library.** If the Stage 0 trial (server plan WP 0.2) finds no Rust library that supports direct connection as whitepaper App. G.2 specifies, `fsp-link` wraps a C++ library instead. Nothing outside that crate changes.
 - **Whether `fsp-link` can also be free of input and output.** At least one candidate WebRTC library is built that way. If the chosen one is, the simulator can exercise real link setup. If not, the simulator substitutes an in-memory link.
 - **Kotlin bindings.** Not planned, but the choice of binding generator in `fsp-ffi` should not rule them out.
-- **The payment program has no build plan.** Its place in the tree is fixed (`programs/payment/`), but no product's plan owns the work.
+- **The payment program's interface.** Account seeds, account layouts, and instruction encodings belong in `fsp-wire` and are fixed by the payment program's build plan (work package P-0.5) after the open points in the whitepaper's Appendix D are settled.
 - **Library choices constrained by the iPhone.** The WebRTC library and the TCP/IP stack must fit inside the iPhone extension's memory limit. The iPhone build plan's first trial (I-0.2) tests this, and its result can override choices made for the server and the Mac.
+
+## 8. Where the First Mac Applications Depart From This Document
+
+The first Mac server and client were built before the parts they are designed around exist. They depart from the sections above in these ways, each of which is temporary.
+
+| Planned | Built | Why |
+|---|---|---|
+| The client is a packet tunnel in a network extension, carrying everything the Mac sends (`clients/macos/Extension/`) | The packet tunnel exists (`fsp-tunnel`, `fsp-ffi`, `clients/macos/Extension/`) and carries TLS connections made by name. As set up, it claims only the range of its stand-in addresses. Settings for claiming the default route and for the system's block on traffic outside the tunnel exist and have not been turned on on a Mac. The SOCKS5 proxy remains beside it | With the default route claimed, everything the protocol cannot carry stops (TUN-5, TUN-6), so that mode is a choice for the person to make and to test on purpose |
+| `fsp-ffi` holds no client logic | `fsp-ffi` depends on the `speech` crate, where the client's loop and the bridge to the tunnel live | That code was written for the daemon first. It moves to `core/` when the iPhone client needs it |
+| The client chooses sellers at random from the Market and builds a chain of them | The client connects to one server, or builds a chain through several, each named by a contact record that the person copies from it. A server extends a route only to servers it was started with (`--peer`), over a link it keeps open, and does not check the signature of a peer's record | There is no Market on a real network yet. With one server there is no privacy from that server, and a chain the person names protects them only if different people run its servers. The client says so wherever it shows its state |
+| Sellers join the Market with a Medallion bound to a recent block, and sign each other's routing tables | Built (`fsp-market`, `peddlerd --found` and `--join`), with the Medallions bound to the first finalized block of each cycle (`fsp-chain::cycles`). A test Market made in one step by `peddlerd test-market`, with one cycle that never ends and a random value in place of a block hash, remains for tests that need no chain | The test Market came first, so that everything a customer does could be run on real machines before sellers could join |
+| A seller asked to sign a routing table checks three proofs, through a witness, that the Peddlers listed are those the Market calls for (Section 5.5) | A seller signs if the owner's Medallions and the table's form are good and it knows of no seated Peddler nearer the points the table gives it. No witness, and no chains of tables, are carried | The proofs need messages the whitepaper does not yet lay out byte by byte. Without them a seller's signature rests on what that seller happens to know, which a group of colluding sellers can exploit. This is the largest gap between the Market as built and as specified |
+| A regenerating Peddler holds its old position and its new one through the handover window (Section 5.9) | A server joins the new position inside the 600-slot window while the old one serves, then gives the old one up at once. If the old position is itself the nearest Peddler to one of the new one's target points, it is given up first, and the server is out of the Market until the new table is signed | A server serves one position. Holding two means two identities on one set of links, and a Peddler listing itself |
+| A Peddler navigates the Market over its own Market links | A newcomer navigates through another member, over a customer link. A seated Peddler navigates as a customer of its own server, starting from its own table and links, and one cycle in four through another member | A route cannot pass through the Peddler that built it, and seen from another member most paths lead back through oneself. The outside look heals a Market that has split into groups that know only themselves |
+| JOIN and TABLE carry Medallions and a table (Appendix G.10) | They also carry the sender's contact record, and a CONTROL message is split over cells with a four-byte header of type, more-to-come, and length | A Peddler must learn how to reach others as a customer, and a table does not fit one cell |
+| A service link is made with whatever candidates the two sellers can gather | The seller that offers a link calls the one that answers, at the one address it listens on, with new credentials for each link and both standing certificates checked | Every member of a test Market has a public address. Gathering candidates and getting through address translators is not built |
+| A seller forwards cells in the order they arrive | A server sends a cell that carries a ratchet payment back toward the customer ahead of data waiting on the same link | Payment that waits behind a full send buffer arrives after the credit limit has closed the route |
+| The customer pays for what it has used | The customer also pays ahead for one stream window for each open stream, at every server on the chain | A seller charges for a cell when it sends it, so it is up to one window ahead of what the customer has counted. With a credit limit smaller than a window, payment by use alone always arrives late |
+| The client pays with tickets from a wallet in the system's key store | The Mac VPN application keeps its two keys in the Keychain, in a group it shares with its extension, which reads only the ticket key. The `speech` client keeps its keys as files in its state directory. Only the `speech` wallet can withdraw a deposit | The file wallet was built first, where it could be tested from end to end without a person |
+| `fsp-chain` reads from several sources and subscribes to accounts | `fsp-chain` asks one node, over HTTP, and polls. It takes the payment program's layouts from the program's own crate | Enough for payment to work from end to end on one machine. The layouts move to `fsp-wire` when the interface is fixed (P-0.5) |
+| The `speech` tool is Swift, in `clients/macos/CLI/` | `speech` is Rust, in `clients/speech/`, and is both the daemon and its control program | The daemon is protocol code, which rule 9 keeps out of Swift. As a portable program it also runs on Linux |
+| The applications reach Rust through `fsp-ffi` | The applications speak to a daemon over its control socket, and link no Rust | There is no extension to link Rust into. The server's application was always planned this way |
+| The server is a launchd service under its own account, started at boot | The server is started by its application, or by a launchd agent of the logged-in user (`server/macos/packaging/agent.sh`) | A system service needs a signed installer package |
+| Applications are signed with a Developer ID and notarized | Applications are signed ad hoc and run only on the Mac that built them | Signing identities are the project owner's to use |
+
+The control channel, the daemon's platform layer, the shared Swift package, and both applications' menus are meant to last. The SOCKS5 proxy is not: when the packet tunnel exists it replaces the proxy, and `clients/speech` shrinks to the control program.
