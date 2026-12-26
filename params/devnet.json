@@ -1,0 +1,10 @@
+{
+  "cluster": "devnet",
+  "rpc": "https://api.devnet.solana.com",
+  "program": "DbvVHjxjubuAk9d7dhA61GfmrDAuCWW3na4Qszmqcyju",
+  "mint": "CfmZ6hjE6HggXLmUq55mHePbeFpYS9chSFTexpyRYE6",
+  "decimals": 9,
+  "supply": 1000000000,
+  "deployed": "2026-12-26T07:05:14Z",
+  "note": "Unreviewed test deployment. Final: it cannot be upgraded, and a new deployment has a new address."
+}

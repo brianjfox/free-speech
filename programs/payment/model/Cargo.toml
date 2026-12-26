@@ -1,0 +1,21 @@
+[package]
+name = "fsp-payment-model"
+description = "Reference model of the Free Speech payment program's rules, with no Solana in it"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+fsp-wire = { workspace = true, features = ["alloc", "sha2"] }
+
+[dev-dependencies]
+# Real signatures in tests only. The model itself never verifies one: like
+# the program, it inspects the transaction for evidence that the built-in
+# Ed25519 program did.
+ed25519-dalek = { version = "3.0", default-features = false, features = ["fast"] }
+
+[lints]
+workspace = true

@@ -1,0 +1,48 @@
+[package]
+name = "fsp-payment"
+description = "The Free Speech payment program for Solana"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[features]
+# Emits the program entrypoint. Off when the crate is used as a library, so
+# that tests and tools can link it without a second entrypoint.
+bpf-entrypoint = []
+# The trial instruction that verifies a ticket and changes nothing. On for
+# tests, which use it to exercise the signature check alone, and left out
+# of a program built for a cluster (tools/solana/deploy-devnet.sh).
+trial = []
+default = ["trial"]
+
+[dependencies]
+fsp-wire = { workspace = true }
+pinocchio = { version = "0.12.0", default-features = false, features = ["cpi"] }
+pinocchio-system = "0.7.1"
+pinocchio-token = "0.9.0"
+solana-address = { version = "2.10", features = ["decode"] }
+solana-sha256-hasher = "3.1"
+
+# Off the chain there is no hashing system call, so the hasher needs an
+# implementation of its own. The program as deployed does not contain it.
+[target.'cfg(not(target_os = "solana"))'.dependencies]
+solana-sha256-hasher = { version = "3.1", features = ["sha2"] }
+# Likewise deriving a program address needs curve arithmetic that the chain
+# supplies as a system call.
+solana-address = { version = "2.10", features = ["decode", "curve25519"] }
+
+[lints.rust]
+# The framework's entrypoint macro expands to unsafe code. Nothing written
+# in this crate is unsafe, and the lint is turned off only where the macro
+# is invoked.
+unsafe_code = "deny"
+missing_docs = "warn"
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))'] }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
