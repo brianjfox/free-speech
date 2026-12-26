@@ -1,0 +1,16 @@
+[package]
+name = "fsp-seller"
+description = "The seller's role in the Free Speech protocol: routes, relaying, proxy streams, tickets"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+fsp-proto = { workspace = true }
+fsp-wire = { workspace = true }
+
+[lints]
+workspace = true
