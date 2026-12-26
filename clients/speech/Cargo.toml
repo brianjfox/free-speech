@@ -1,0 +1,28 @@
+[package]
+name = "speech"
+description = "The Free Speech client: a local proxy that carries connections through a seller"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+fsp-chain = { workspace = true }
+fsp-control = { workspace = true }
+fsp-customer = { workspace = true }
+fsp-link = { workspace = true }
+fsp-pow = { workspace = true }
+fsp-proto = { workspace = true }
+fsp-tunnel = { workspace = true }
+fsp-wire = { workspace = true }
+getrandom = { workspace = true }
+tun-rs = { workspace = true }
+
+[dev-dependencies]
+fsp-market = { workspace = true }
+peddlerd = { workspace = true }
+
+[lints]
+workspace = true
