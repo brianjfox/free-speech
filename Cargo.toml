@@ -1,0 +1,58 @@
+[workspace]
+resolver = "3"
+members = [
+    "clients/speech",
+    "core/fsp-chain",
+    "core/fsp-control",
+    "core/fsp-ffi",
+    "core/fsp-customer",
+    "core/fsp-link",
+    "core/fsp-market",
+    "core/fsp-pow",
+    "core/fsp-proto",
+    "core/fsp-seller",
+    "core/fsp-tunnel",
+    "core/fsp-wire",
+    "server/peddlerctl",
+    "server/peddlerd",
+    "tools/fsp-sim",
+    "tools/fsp-testclient",
+]
+# The payment program is its own workspace: it builds for a different
+# target with a different toolchain. It shares `core/fsp-wire` by path.
+exclude = ["programs/payment"]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.100"
+license-file = "LICENSE.md"
+repository = "https://github.com/brianjfox/free-speech"
+publish = false
+
+[workspace.dependencies]
+fsp-chain = { path = "core/fsp-chain" }
+fsp-control = { path = "core/fsp-control" }
+fsp-customer = { path = "core/fsp-customer" }
+fsp-market = { path = "core/fsp-market" }
+fsp-pow = { path = "core/fsp-pow" }
+fsp-proto = { path = "core/fsp-proto" }
+fsp-seller = { path = "core/fsp-seller" }
+fsp-link = { path = "core/fsp-link" }
+fsp-tunnel = { path = "core/fsp-tunnel" }
+speech = { path = "clients/speech" }
+fsp-wire = { path = "core/fsp-wire" }
+peddlerd = { path = "server/peddlerd" }
+getrandom = "0.3.4"
+sha2 = { version = "0.11", default-features = false }
+serde_json = "1"
+# TUN devices, for the client's packet tunnel on Linux and from a terminal on a Mac.
+tun-rs = "2.8"
+smoltcp = { version = "0.14", default-features = false }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
