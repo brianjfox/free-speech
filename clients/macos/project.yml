@@ -1,0 +1,65 @@
+# The Mac client as a real VPN: an application and its packet tunnel
+# extension. Generate the Xcode project with `xcodegen` in this directory.
+# The project file itself is generated and not kept in the repository.
+#
+# The identifiers and the team are the project owner's. Change them to
+# build under another account.
+name: FreeSpeechVPN
+options:
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    DEVELOPMENT_TEAM: UZHK52XR6P
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_HARDENED_RUNTIME: YES
+    DEAD_CODE_STRIPPING: YES
+targets:
+  FreeSpeechVPN:
+    type: application
+    platform: macOS
+    sources: [TunnelApp, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.github.brianjfox.freespeech.mac
+        PRODUCT_NAME: Free Speech VPN
+        CODE_SIGN_ENTITLEMENTS: TunnelApp/App.entitlements
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
+        # An item in the menu bar, with no icon in the Dock.
+        INFOPLIST_KEY_LSUIElement: YES
+        # The client core, for the wallet: reading how it stands and
+        # making deposits.
+        SWIFT_OBJC_BRIDGING_HEADER: ../../core/fsp-ffi/include/fsp.h
+        LIBRARY_SEARCH_PATHS: $(SRCROOT)/../../target/release
+        OTHER_LDFLAGS: -lfsp_ffi -liconv
+        ONLY_ACTIVE_ARCH: YES
+    dependencies:
+      - target: PacketTunnel
+  PacketTunnel:
+    type: app-extension
+    platform: macOS
+    sources: [Extension, Shared]
+    info:
+      path: Extension/Info.plist
+      properties:
+        CFBundleDisplayName: Free Speech Tunnel
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.networkextension.packet-tunnel
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).PacketTunnelProvider
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.github.brianjfox.freespeech.mac.tunnel
+        CODE_SIGN_ENTITLEMENTS: Extension/Extension.entitlements
+        # The client core, built by cargo before Xcode runs
+        # (tools/mac/vpn.sh does both). Built for this Mac's processor only.
+        SWIFT_OBJC_BRIDGING_HEADER: ../../core/fsp-ffi/include/fsp.h
+        LIBRARY_SEARCH_PATHS: $(SRCROOT)/../../target/release
+        OTHER_LDFLAGS: -lfsp_ffi -liconv
+        ONLY_ACTIVE_ARCH: YES
