@@ -1,0 +1,23 @@
+[package]
+name = "peddlerd"
+description = "The Free Speech server daemon"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+fsp-chain = { workspace = true }
+fsp-control = { workspace = true }
+fsp-link = { workspace = true }
+fsp-market = { workspace = true }
+fsp-pow = { workspace = true }
+fsp-proto = { workspace = true }
+fsp-seller = { workspace = true }
+fsp-wire = { workspace = true }
+getrandom = { workspace = true }
+
+[lints]
+workspace = true
