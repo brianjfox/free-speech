@@ -1,0 +1,38 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Lint
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Test
+        run: cargo test --workspace
+      - name: Lint and test fsp-wire with no optional features
+        run: |
+          cargo clippy -p fsp-wire --no-default-features --all-targets -- -D warnings
+          cargo test -p fsp-wire --no-default-features
+      - name: Check that the test vectors match their generator
+        run: python3 testdata/gen/ticket_vectors.py | diff - testdata/vectors/ticket.json
+      - name: Payment program reference model
+        if: hashFiles('programs/payment/Cargo.toml') != ''
+        run: |
+          cargo fmt --manifest-path programs/payment/Cargo.toml --all --check
+          cargo clippy --manifest-path programs/payment/Cargo.toml --all-targets -- -D warnings
+          # The tests that run the program in a Solana virtual machine need
+          # the Solana toolchain to build it, which this job does not have.
+          cargo test --manifest-path programs/payment/Cargo.toml --workspace --exclude fsp-payment-tests
