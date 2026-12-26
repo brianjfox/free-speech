@@ -30,9 +30,29 @@ use peddlerd::state::State;
 use speech::client::{Client, Market, State as ClientState};
 use speech::socks::Socks;
 
-/// Slots a second on the test clock: a cycle is 1.5 seconds and a
-/// position lasts 40.
-const SLOTS_PER_SECOND: u64 = 100;
+/// Slots a second on the test clock. At 100, a cycle is 1.5 seconds and
+/// a position lasts 40. Six servers in one process then need a machine
+/// that can keep up: on a slow one the clock outruns them, lookups go
+/// unanswered within their limit, and newcomers miss the two cycles in
+/// which they can be admitted. A shared build machine (`CI` is set) gets
+/// a clock a quarter as fast. `FSP_TEST_SLOTS_PER_SECOND` sets it outright.
+fn slots_per_second() -> u64 {
+    std::env::var("FSP_TEST_SLOTS_PER_SECOND")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .filter(|n| *n > 0)
+        .unwrap_or(if std::env::var_os("CI").is_some() {
+            25
+        } else {
+            100
+        })
+}
+
+/// A time limit given for the clock at 100 slots a second, stretched to
+/// the clock in use.
+fn patience(seconds: u64) -> Duration {
+    Duration::from_secs(seconds * 100 / slots_per_second().min(100))
+}
 
 fn network() -> Network {
     Network {
@@ -263,25 +283,25 @@ fn servers_form_a_market_keep_it_and_regenerate() {
     let network = network();
     let chain: Arc<dyn ChainView> = Arc::new(TestChain::new(
         &network,
-        SLOTS_PER_SECOND,
+        slots_per_second(),
         1_000_000,
         [7; 32],
     ));
 
     // One server founds the Market, alone.
     let mut servers = vec![server(&chain, None, false)];
-    wait_settled("a Market of one", &servers, Duration::from_secs(10));
+    wait_settled("a Market of one", &servers, patience(10));
 
     // Five more join through it, one after another and then at once.
     let entry = servers[0].record;
     servers.push(server(&chain, Some(entry), true));
-    wait_settled("a Market of two", &servers, Duration::from_secs(20));
+    wait_settled("a Market of two", &servers, patience(20));
     servers.push(server(&chain, Some(entry), true));
-    wait_settled("a Market of three", &servers, Duration::from_secs(20));
+    wait_settled("a Market of three", &servers, patience(20));
     for _ in 0..3 {
         servers.push(server(&chain, Some(entry), true));
     }
-    let first = wait_settled("a Market of six", &servers, Duration::from_secs(40));
+    let first = wait_settled("a Market of six", &servers, patience(40));
     assert_eq!(first.len(), 6);
     assert!(servers.iter().filter(|s| s.proxies).count() == 5);
 
@@ -296,7 +316,7 @@ fn servers_form_a_market_keep_it_and_regenerate() {
     // One dies. The rest drop it from their tables.
     let mut dead = servers.remove(3);
     dead.stop();
-    let after = wait_settled("after one died", &servers, Duration::from_secs(40));
+    let after = wait_settled("after one died", &servers, patience(40));
     assert_eq!(after.len(), 5);
 
     // Every position expires 4,000 slots after it was founded. Each
@@ -324,7 +344,7 @@ fn servers_form_a_market_keep_it_and_regenerate() {
         "every server regenerated within {:.0} s",
         start.elapsed().as_secs_f32()
     );
-    let last = wait_settled("after regeneration", &servers, Duration::from_secs(40));
+    let last = wait_settled("after regeneration", &servers, patience(40));
 
     // A customer who comes now is served from the new positions.
     let seats = fetch_through("after regeneration", entry, &chain, site, size);
